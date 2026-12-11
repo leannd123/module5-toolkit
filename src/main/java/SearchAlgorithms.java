@@ -54,16 +54,19 @@ public final class SearchAlgorithms
     /**
      * Binary search (iterative).
      *
-     * <p>PRECONDITION: the array must already be sorted in ascending order
-     * by the same comparator passed to this method. The method does not check
-     * this; on unsorted data it may report a present value as missing.</p>
+     * <p>PRECONDITION: the array must already be sorted by the same
+     * comparator passed to this method. The direction does not matter: an
+     * ascending comparator needs an array sorted ascending, and a descending
+     * (reversed) comparator needs an array sorted descending. The method does
+     * not check this; if the array is not sorted by this comparator, it may
+     * report a present value as missing.</p>
      *
      * <p>When several elements are equivalent to the target, any one of their
      * indexes may be returned.</p>
      *
-     * @param values     the sorted array; must not be null
+     * @param values     the array, already sorted by the comparator; must not be null
      * @param target     the value to find
-     * @param comparator the ordering used to sort the array; must not be null
+     * @param comparator the same ordering used to sort the array; must not be null
      * @param <E>        element type
      * @return a SearchMetrics holding the index of a match (or -1 if there is
      *         none) and the number of midpoint comparisons performed
