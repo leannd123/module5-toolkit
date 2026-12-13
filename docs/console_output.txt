@@ -1,0 +1,110 @@
+=== Workflow demonstration ===
+Sorted 1000 products by ID with merge sort: SortMetrics[comparisons=8703, swaps=0, shifts=0, copies=19952, maximumDepth=11]
+Search for ID 437:
+  linear: SearchMetrics[index=436, comparisons=437]
+  binary: SearchMetrics[index=436, comparisons=4]
+  found: Product[productId=437, name=Product-437, price=113.46, quantity=2763]
+Search for ID 2000:
+  linear: SearchMetrics[index=-1, comparisons=1000]
+  binary: SearchMetrics[index=-1, comparisons=10]
+  not found
+
+=== Search experiment (comparison counts) ===
+algorithm,inputSize,target,index,comparisons
+linear,100,first,0,1
+binary,100,first,0,6
+linear,100,middle,50,51
+binary,100,middle,50,6
+linear,100,last,99,100
+binary,100,last,99,7
+linear,100,missing,-1,100
+binary,100,missing,-1,7
+linear,500,first,0,1
+binary,500,first,0,8
+linear,500,middle,250,251
+binary,500,middle,250,8
+linear,500,last,499,500
+binary,500,last,499,9
+linear,500,missing,-1,500
+binary,500,missing,-1,9
+linear,1000,first,0,1
+binary,1000,first,0,9
+linear,1000,middle,500,501
+binary,1000,middle,500,9
+linear,1000,last,999,1000
+binary,1000,last,999,10
+linear,1000,missing,-1,1000
+binary,1000,missing,-1,10
+linear,5000,first,0,1
+binary,5000,first,0,12
+linear,5000,middle,2500,2501
+binary,5000,middle,2500,12
+linear,5000,last,4999,5000
+binary,5000,last,4999,13
+linear,5000,missing,-1,5000
+binary,5000,missing,-1,13
+
+=== Sort experiment (averages over 3 trials) ===
+algorithm  distribution       size avgComparisons       avgMoves        avgMs  depth
+insertion  SORTED              100             99              0        0.175      1
+merge      SORTED              100            356           1344        0.345      8
+quick      SORTED              100           4950              0        0.556    100
+insertion  SORTED              500            499              0        0.110      1
+merge      SORTED              500           2272           8976        0.479     10
+quick      SORTED              500         124750              0        6.370    500
+insertion  SORTED             1000            999              0        0.079      1
+merge      SORTED             1000           5044          19952        0.804     11
+quick      SORTED             1000         499500              0        3.222   1000
+insertion  SORTED             5000           4999              0        0.507      1
+merge      SORTED             5000          32004         123616        4.981     14
+quick      SORTED             5000       12497500              0       75.709   5000
+insertion  REVERSE_SORTED      100           4950           4939        0.299      1
+merge      REVERSE_SORTED      100            324           1344        0.020      8
+quick      REVERSE_SORTED      100           4560             54        0.218     92
+insertion  REVERSE_SORTED      500         124746         124699        6.306      1
+merge      REVERSE_SORTED      500           2245           8976        0.117     10
+quick      REVERSE_SORTED      500         110995            275        1.270    445
+insertion  REVERSE_SORTED     1000         499492         499358       15.084      1
+merge      REVERSE_SORTED     1000           5009          19952        0.819     11
+quick      REVERSE_SORTED     1000         435998            554        2.590    876
+insertion  REVERSE_SORTED     5000       12497446       12496871       70.445      1
+merge      REVERSE_SORTED     5000          30159         123616        1.513     14
+quick      REVERSE_SORTED     5000       11091115           2762       67.225   4417
+insertion  RANDOM              100           2605           2509        0.017      1
+merge      RANDOM              100            532           1344        0.023      8
+quick      RANDOM              100            646            237        0.009     13
+insertion  RANDOM              500          62431          61936        0.661      1
+merge      RANDOM              500           3839           8976        0.063     10
+quick      RANDOM              500           4779           2110        0.055     21
+insertion  RANDOM             1000         253449         252454        1.651      1
+merge      RANDOM             1000           8717          19952        0.218     11
+quick      RANDOM             1000          12363           5189        0.138     25
+insertion  RANDOM             5000        6216481        6211490       34.998      1
+merge      RANDOM             5000          55121         123616        0.913     14
+quick      RANDOM             5000          70860          29415        0.767     30
+insertion  NEARLY_SORTED       100            333            234        0.003      1
+merge      NEARLY_SORTED       100            450           1344        0.020      8
+quick      NEARLY_SORTED       100           2176            126        0.036     48
+insertion  NEARLY_SORTED       500           8978           8479        0.084      1
+merge      NEARLY_SORTED       500           3326           8976        0.067     10
+quick      NEARLY_SORTED       500           7817           1059        0.069     42
+insertion  NEARLY_SORTED      1000          30975          29976        0.193      1
+merge      NEARLY_SORTED      1000           7780          19952        0.302     11
+quick      NEARLY_SORTED      1000          25887           2011        0.294     53
+insertion  NEARLY_SORTED      5000         759584         754585        5.655      1
+merge      NEARLY_SORTED      5000          50961         123616        0.641     14
+quick      NEARLY_SORTED      5000         186268          23726        1.231     95
+insertion  DUPLICATE_HEAVY     100           2251           2152        0.014      1
+merge      DUPLICATE_HEAVY     100            548           1344        0.010      8
+quick      DUPLICATE_HEAVY     100            831            211        0.009     20
+insertion  DUPLICATE_HEAVY     500          56396          55901        0.309      1
+merge      DUPLICATE_HEAVY     500           3763           8976        0.056     10
+quick      DUPLICATE_HEAVY     500          14407           1007        0.146     68
+insertion  DUPLICATE_HEAVY    1000         226828         225830        1.481      1
+merge      DUPLICATE_HEAVY    1000           8457          19952        0.134     11
+quick      DUPLICATE_HEAVY    1000          54166           2451        0.550    118
+insertion  DUPLICATE_HEAVY    5000        5642482        5637486       31.345      1
+merge      DUPLICATE_HEAVY    5000          53572         123616        0.797     14
+quick      DUPLICATE_HEAVY    5000        1265145           8523        7.437    541
+
+Raw results saved to sort_results.csv and search_results.csv
