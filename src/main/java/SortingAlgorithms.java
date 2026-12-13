@@ -1,281 +1,317 @@
-import java.io.FileWriter;
-import java.io.IOException;
-import java.io.PrintWriter;
 import java.util.Comparator;
-import java.util.List;
+import java.util.Objects;
 
 /**
- * Demonstrates the toolkit and runs the dataset experiments.
- *
- * <p>Run main to:</p>
- * <ol>
- *   <li>show the sort-then-search workflow on a product dataset,</li>
- *   <li>compare linear and binary search comparison counts
- *       (writes search_results.csv),</li>
- *   <li>compare insertion sort, merge sort and quicksort
- *       (writes sort_results.csv).</li>
- * </ol>
- *
- * <p>The CSV files are written to the folder the program is run from
- * (the BlueJ project folder).</p>
+ * Generic sorting algorithms: insertion sort, merge sort and quicksort.
+ * These methods contain no product-specific logic; the caller supplies the
+ * ordering through a comparator. All sorts are ascending under the
+ * comparator (pass a reversed comparator for descending order). Each method
+ * modifies the array it is given and returns a SortMetrics describing the
+ * work done. No method prints anything.
  *
  * @author LeAnn Johnson
  * @version 1.0
  */
-public final class AnalysisDriver
+public final class SortingAlgorithms
 {
+    private SortingAlgorithms()
+    {
+    }
+
+    // ------------------------------------------------------------------
+    // Insertion sort
+    // ------------------------------------------------------------------
+
     /**
-     * Ordering used in the sort experiment. It compares quantity only (no ID
-     * tie-breaker) so that products with the same quantity are equivalent.
-     * Without this, the duplicate-heavy data would contain no ties.
+     * Insertion sort. Stable: only elements strictly greater than the key
+     * are shifted, so comparator-equivalent elements keep their original
+     * order. Uses constant auxiliary storage.
+     *
+     * <p>Metrics: comparisons = comparator calls, shifts = one-position
+     * moves, swaps = 0, copies = 0, maximumDepth = 1.</p>
+     *
+     * @param values     the array to sort in place; must not be null
+     * @param comparator the ordering rule; must not be null
+     * @param <E>        element type
+     * @return the operation counts
+     * @throws NullPointerException if values or comparator is null
      */
-    private static final Comparator<Product> EXPERIMENT_ORDER =
-        Comparator.comparingInt(Product::quantity);
-
-    private static final int[] SIZES = {100, 500, 1_000, 5_000};
-    private static final int TRIALS = 3;
-    private static final long SEED = 223L;
-
-    private interface Sorter
+    public static <E> SortMetrics insertionSort(
+            E[] values,
+            Comparator<? super E> comparator)
     {
-        SortMetrics sort(Product[] values, Comparator<Product> comparator);
-    }
+        Objects.requireNonNull(values, "values must not be null");
+        Objects.requireNonNull(comparator, "comparator must not be null");
 
-    private record Algorithm(String name, Sorter sorter)
-    {
-    }
+        long comparisons = 0;
+        long shifts = 0;
 
-    private AnalysisDriver()
-    {
-    }
-
-    public static void main(String[] args) throws IOException
-    {
-        runWorkflowDemo();
-        runSearchExperiment();
-        runSortExperiment();
-    }
-
-    // ------------------------------------------------------------------
-    // 1. Workflow demonstration
-    // ------------------------------------------------------------------
-
-    private static void runWorkflowDemo()
-    {
-        System.out.println("=== Workflow demonstration ===");
-
-        Product[] products = DatasetFactory.create(
-            DatasetFactory.Distribution.RANDOM, 1_000, SEED,
-            ProductOrderings.BY_ID);
-
-        SortMetrics sort = SortingAlgorithms.mergeSort(
-            products, ProductOrderings.BY_ID);
-        System.out.println("Sorted 1000 products by ID with merge sort: "
-            + sort);
-
-        showSearch(products, 437);
-        showSearch(products, 2_000);
-        System.out.println();
-    }
-
-    private static void showSearch(Product[] sortedById, int productId)
-    {
-        Product target = new Product(productId, "Target", 0.0, 0);
-
-        SearchMetrics linear = SearchAlgorithms.linearSearch(
-            sortedById, target, ProductOrderings.BY_ID);
-        SearchMetrics binary = SearchAlgorithms.binarySearch(
-            sortedById, target, ProductOrderings.BY_ID);
-
-        System.out.println("Search for ID " + productId + ":");
-        System.out.println("  linear: " + linear);
-        System.out.println("  binary: " + binary);
-
-        if (binary.index() >= 0)
+        for (int i = 1; i < values.length; i++)
         {
-            System.out.println("  found: " + sortedById[binary.index()]);
-        }
-        else
-        {
-            System.out.println("  not found");
-        }
-    }
+            E key = values[i];
+            int position = i - 1;
 
-    // ------------------------------------------------------------------
-    // 2. Search experiment
-    // ------------------------------------------------------------------
-
-    private static void runSearchExperiment() throws IOException
-    {
-        System.out.println("=== Search experiment (comparison counts) ===");
-        System.out.println("algorithm,inputSize,target,index,comparisons");
-
-        try (PrintWriter out = new PrintWriter(
-                new FileWriter("search_results.csv")))
-        {
-            out.println("algorithm,inputSize,target,index,comparisons");
-
-            for (int size : SIZES)
+            while (position >= 0)
             {
-                Product[] products = DatasetFactory.create(
-                    DatasetFactory.Distribution.RANDOM, size, SEED,
-                    ProductOrderings.BY_ID);
-                SortingAlgorithms.mergeSort(products, ProductOrderings.BY_ID);
+                comparisons++;
 
-                String[] labels = {"first", "middle", "last", "missing"};
-                int[] ids = {
-                    products[0].productId(),
-                    products[size / 2].productId(),
-                    products[size - 1].productId(),
-                    size + 1                       // IDs are 1..size, so absent
-                };
-
-                for (int t = 0; t < labels.length; t++)
+                if (comparator.compare(values[position], key) <= 0)
                 {
-                    Product target = new Product(ids[t], "Target", 0.0, 0);
+                    break;
+                }
 
-                    record(out, "linear", size, labels[t],
-                        SearchAlgorithms.linearSearch(
-                            products, target, ProductOrderings.BY_ID));
-                    record(out, "binary", size, labels[t],
-                        SearchAlgorithms.binarySearch(
-                            products, target, ProductOrderings.BY_ID));
+                values[position + 1] = values[position];
+                shifts++;
+                position--;
+            }
+
+            values[position + 1] = key;
+        }
+
+        return new SortMetrics(comparisons, 0, shifts, 0, 1);
+    }
+
+    // ------------------------------------------------------------------
+    // Merge sort
+    // ------------------------------------------------------------------
+
+    /**
+     * Merge sort (recursive, top-down). Stable: when two elements are
+     * equivalent the one from the left half is copied first. Uses one
+     * auxiliary array of the same length as the input.
+     *
+     * <p>Metrics: comparisons = comparator calls during merging,
+     * copies = writes into the auxiliary array plus writes back into the
+     * input, shifts = 0, swaps = 0, maximumDepth = deepest recursive call
+     * (the first call is depth 1).</p>
+     *
+     * @param values     the array to sort (it is modified); must not be null
+     * @param comparator the ordering rule; must not be null
+     * @param <E>        element type
+     * @return the operation counts
+     * @throws NullPointerException if values or comparator is null
+     */
+    public static <E> SortMetrics mergeSort(
+            E[] values,
+            Comparator<? super E> comparator)
+    {
+        Objects.requireNonNull(values, "values must not be null");
+        Objects.requireNonNull(comparator, "comparator must not be null");
+
+        Object[] auxiliary = new Object[values.length];
+        MutableSortMetrics metrics = new MutableSortMetrics();
+
+        mergeSort(values, auxiliary, comparator,
+                  0, values.length - 1, 1, metrics);
+
+        return metrics.toRecord();
+    }
+
+    private static <E> void mergeSort(
+            E[] values,
+            Object[] auxiliary,
+            Comparator<? super E> comparator,
+            int left,
+            int right,
+            int depth,
+            MutableSortMetrics metrics)
+    {
+        metrics.maximumDepth = Math.max(metrics.maximumDepth, depth);
+
+        if (left >= right)
+        {
+            return;
+        }
+
+        int mid = left + (right - left) / 2;
+
+        mergeSort(values, auxiliary, comparator,
+                  left, mid, depth + 1, metrics);
+        mergeSort(values, auxiliary, comparator,
+                  mid + 1, right, depth + 1, metrics);
+        merge(values, auxiliary, comparator,
+              left, mid, right, metrics);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <E> void merge(
+            E[] values,
+            Object[] auxiliary,
+            Comparator<? super E> comparator,
+            int left,
+            int mid,
+            int right,
+            MutableSortMetrics metrics)
+    {
+        for (int i = left; i <= right; i++)
+        {
+            auxiliary[i] = values[i];
+            metrics.copies++;
+        }
+
+        int leftIndex = left;
+        int rightIndex = mid + 1;
+        int destination = left;
+
+        while (leftIndex <= mid && rightIndex <= right)
+        {
+            E leftValue = (E) auxiliary[leftIndex];
+            E rightValue = (E) auxiliary[rightIndex];
+
+            metrics.comparisons++;
+
+            // <= 0 means the LEFT element wins ties, which keeps the sort stable.
+            if (comparator.compare(leftValue, rightValue) <= 0)
+            {
+                values[destination] = leftValue;
+                leftIndex++;
+            }
+            else
+            {
+                values[destination] = rightValue;
+                rightIndex++;
+            }
+
+            metrics.copies++;
+            destination++;
+        }
+
+        while (leftIndex <= mid)
+        {
+            values[destination] = (E) auxiliary[leftIndex];
+            metrics.copies++;
+            leftIndex++;
+            destination++;
+        }
+
+        while (rightIndex <= right)
+        {
+            values[destination] = (E) auxiliary[rightIndex];
+            metrics.copies++;
+            rightIndex++;
+            destination++;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Quicksort
+    // ------------------------------------------------------------------
+
+    /**
+     * Quicksort (recursive, Lomuto partitioning).
+     *
+     * <p>PIVOT STRATEGY: the last element of the current range is always
+     * the pivot. This is simple, but sorted, reverse-sorted and all-equal
+     * input produce one-sided partitions (worst case Θ(n²) time and
+     * recursion depth about n). The pivot is excluded from both recursive
+     * ranges. Not stable.</p>
+     *
+     * <p>Metrics: comparisons = comparator calls during partitioning,
+     * swaps = element exchanges, shifts = 0, copies = 0,
+     * maximumDepth = deepest recursive call (the first call is depth 1).</p>
+     *
+     * @param values     the array to sort in place; must not be null
+     * @param comparator the ordering rule; must not be null
+     * @param <E>        element type
+     * @return the operation counts
+     * @throws NullPointerException if values or comparator is null
+     */
+    public static <E> SortMetrics quickSort(
+            E[] values,
+            Comparator<? super E> comparator)
+    {
+        Objects.requireNonNull(values, "values must not be null");
+        Objects.requireNonNull(comparator, "comparator must not be null");
+
+        MutableSortMetrics metrics = new MutableSortMetrics();
+
+        quickSort(values, comparator, 0, values.length - 1, 1, metrics);
+
+        return metrics.toRecord();
+    }
+
+    private static <E> void quickSort(
+            E[] values,
+            Comparator<? super E> comparator,
+            int low,
+            int high,
+            int depth,
+            MutableSortMetrics metrics)
+    {
+        metrics.maximumDepth = Math.max(metrics.maximumDepth, depth);
+
+        if (low >= high)
+        {
+            return;
+        }
+
+        int pivotIndex = partition(values, comparator, low, high, metrics);
+
+        quickSort(values, comparator, low, pivotIndex - 1, depth + 1, metrics);
+        quickSort(values, comparator, pivotIndex + 1, high, depth + 1, metrics);
+    }
+
+    private static <E> int partition(
+            E[] values,
+            Comparator<? super E> comparator,
+            int low,
+            int high,
+            MutableSortMetrics metrics)
+    {
+        E pivot = values[high];
+        int smallerEnd = low - 1;
+
+        for (int current = low; current < high; current++)
+        {
+            metrics.comparisons++;
+
+            if (comparator.compare(values[current], pivot) <= 0)
+            {
+                smallerEnd++;
+
+                if (smallerEnd != current)
+                {
+                    swap(values, smallerEnd, current);
+                    metrics.swaps++;
                 }
             }
         }
 
-        System.out.println();
+        int pivotIndex = smallerEnd + 1;
+
+        if (pivotIndex != high)
+        {
+            swap(values, pivotIndex, high);
+            metrics.swaps++;
+        }
+
+        return pivotIndex;
     }
 
-    private static void record(
-            PrintWriter out, String algorithm, int size,
-            String label, SearchMetrics result)
+    private static <E> void swap(E[] values, int first, int second)
     {
-        String row = algorithm + "," + size + "," + label + ","
-            + result.index() + "," + result.comparisons();
-
-        out.println(row);
-        System.out.println(row);
+        E temporary = values[first];
+        values[first] = values[second];
+        values[second] = temporary;
     }
 
     // ------------------------------------------------------------------
-    // 3. Sort experiment
+    // Internal helper
     // ------------------------------------------------------------------
 
-    private static void runSortExperiment() throws IOException
+    /** Mutable counters used while a sort runs; converted to a record at the end. */
+    private static final class MutableSortMetrics
     {
-        List<Algorithm> algorithms = List.of(
-            new Algorithm("insertion", SortingAlgorithms::insertionSort),
-            new Algorithm("merge", SortingAlgorithms::mergeSort),
-            new Algorithm("quick", SortingAlgorithms::quickSort));
+        private long comparisons;
+        private long swaps;
+        private long shifts;
+        private long copies;
+        private int maximumDepth;
 
-        warmUp(algorithms);
-
-        System.out.println("=== Sort experiment (averages over "
-            + TRIALS + " trials) ===");
-        System.out.printf("%-10s %-16s %6s %14s %14s %12s %6s%n",
-            "algorithm", "distribution", "size", "avgComparisons",
-            "avgMoves", "avgMs", "depth");
-
-        try (PrintWriter out = new PrintWriter(
-                new FileWriter("sort_results.csv")))
+        private SortMetrics toRecord()
         {
-            out.println("algorithm,inputSize,distribution,trial,comparisons,"
-                + "swaps,shifts,copies,maximumDepth,elapsedNanoseconds");
-
-            for (DatasetFactory.Distribution distribution
-                    : DatasetFactory.Distribution.values())
-            {
-                for (int size : SIZES)
-                {
-                    // One source dataset per condition.
-                    Product[] source = DatasetFactory.create(
-                        distribution, size, SEED, EXPERIMENT_ORDER);
-
-                    for (Algorithm algorithm : algorithms)
-                    {
-                        runCondition(out, algorithm, distribution, size, source);
-                    }
-                }
-            }
-        }
-
-        System.out.println();
-        System.out.println("Raw results saved to sort_results.csv and "
-            + "search_results.csv");
-    }
-
-    private static void runCondition(
-            PrintWriter out,
-            Algorithm algorithm,
-            DatasetFactory.Distribution distribution,
-            int size,
-            Product[] source)
-    {
-        long totalComparisons = 0;
-        long totalMoves = 0;
-        long totalNanoseconds = 0;
-        int maximumDepth = 0;
-
-        for (int trial = 1; trial <= TRIALS; trial++)
-        {
-            Product[] values = source.clone();     // fresh copy every trial
-
-            long start = System.nanoTime();
-            SortMetrics metrics = algorithm.sorter().sort(
-                values, EXPERIMENT_ORDER);
-            long elapsed = System.nanoTime() - start;
-
-            verifySorted(values, size);            // outside the timed region
-
-            out.println(algorithm.name() + "," + size + "," + distribution
-                + "," + trial + "," + metrics.comparisons()
-                + "," + metrics.swaps() + "," + metrics.shifts()
-                + "," + metrics.copies() + "," + metrics.maximumDepth()
-                + "," + elapsed);
-
-            totalComparisons += metrics.comparisons();
-            totalMoves += metrics.swaps() + metrics.shifts() + metrics.copies();
-            totalNanoseconds += elapsed;
-            maximumDepth = Math.max(maximumDepth, metrics.maximumDepth());
-        }
-
-        System.out.printf("%-10s %-16s %6d %14d %14d %12.3f %6d%n",
-            algorithm.name(), distribution, size,
-            totalComparisons / TRIALS,
-            totalMoves / TRIALS,
-            totalNanoseconds / (double) TRIALS / 1_000_000.0,
-            maximumDepth);
-    }
-
-    /** Runs each sort a few times first so start-up cost is not measured. */
-    private static void warmUp(List<Algorithm> algorithms)
-    {
-        Product[] source = DatasetFactory.create(
-            DatasetFactory.Distribution.RANDOM, 1_000, SEED, EXPERIMENT_ORDER);
-
-        for (int round = 0; round < 3; round++)
-        {
-            for (Algorithm algorithm : algorithms)
-            {
-                algorithm.sorter().sort(source.clone(), EXPERIMENT_ORDER);
-            }
-        }
-    }
-
-    private static void verifySorted(Product[] values, int expectedSize)
-    {
-        if (values.length != expectedSize)
-        {
-            throw new IllegalStateException("array length changed");
-        }
-
-        for (int i = 0; i < values.length - 1; i++)
-        {
-            if (EXPERIMENT_ORDER.compare(values[i], values[i + 1]) > 0)
-            {
-                throw new IllegalStateException("array is not sorted");
-            }
+            return new SortMetrics(
+                comparisons, swaps, shifts, copies, maximumDepth);
         }
     }
 }
