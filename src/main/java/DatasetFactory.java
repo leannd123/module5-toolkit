@@ -35,8 +35,14 @@ public final class DatasetFactory
      *       many products share a quantity.</li>
      *   <li>SORTED: random data sorted by the comparator.</li>
      *   <li>REVERSE_SORTED: SORTED data in the opposite order.</li>
-     *   <li>NEARLY_SORTED: SORTED data with about 5% of positions swapped
-     *       at random.</li>
+     *   <li>NEARLY_SORTED: SORTED data followed by size / 20 random swap
+     *       attempts (at least 1), so the number of attempts is about 5% of
+     *       the number of elements. Each attempt picks two random positions
+     *       and exchanges them. This does not mean exactly 5% of positions
+     *       change: one swap can move up to 2 elements, an attempt that
+     *       picks the same position twice changes nothing, and positions
+     *       can be picked more than once. Arrays with fewer than 2
+     *       elements are returned unchanged.</li>
      * </ul>
      *
      * @param distribution the input ordering wanted
